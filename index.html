@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misi Peluang - Game Tembak-Tembakan</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(135deg,#07152d,#102e50 55%,#174b63);color:#f5fbff;min-height:100vh}
+  .wrap{max-width:900px;margin:auto;padding:22px}
+  header{text-align:center;margin-bottom:18px}
+  h1{margin:6px 0;color:#71e6ff;font-size:clamp(28px,5vw,42px);letter-spacing:1px}
+  .sub{color:#c5e7f4}
+  .panel{background:#102943;border:1px solid #2e6680;border-radius:18px;padding:20px;box-shadow:0 12px 35px #0005}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+  .stat{background:#071c32;padding:10px 15px;border-radius:12px;min-width:105px;text-align:center}
+  .stat b{display:block;color:#71e6ff;font-size:22px}
+  .progress{height:9px;background:#06182b;border-radius:20px;overflow:hidden;margin:12px 0 20px}
+  .bar{height:100%;width:0;background:#5ce1a5;transition:width .3s}
+  .question{font-size:20px;line-height:1.5;margin:10px 0 18px}
+  .arena{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:15px 0}
+  .target{border:2px solid #4c91aa;background:radial-gradient(circle at 35% 30%,#fff,#79dff4 22%,#1684a8 70%);color:#06263a;border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,4vw,32px);font-weight:900;cursor:pointer;box-shadow:0 5px 0 #07506a;transition:.15s}
+  .target:hover{transform:translateY(-3px);filter:brightness(1.12)}
+  .target:active{transform:translateY(2px);box-shadow:0 2px 0 #07506a}
+  .target:disabled{opacity:.45;cursor:default;filter:grayscale(.7)}
+  .target.correct{background:radial-gradient(circle,#d5ffe9,#43d99a);border-color:#a3ffd1}
+  .target.wrong{background:radial-gradient(circle,#ffe1e1,#ff8c8c);border-color:#ffc0c0}
+  .feedback{min-height:54px;padding:12px;border-radius:12px;background:#071c32;color:#d9f4ff;margin-top:14px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  button.action{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer;background:#62e3bd;color:#062c32}
+  button.secondary{background:#d6edff;color:#0b2d46}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .hint{font-size:13px;color:#b6d5e5;margin-top:10px}
+  .hidden{display:none}
+  .result{text-align:center;padding:25px 10px}
+  .result h2{color:#71e6ff;font-size:30px}
+  @media(max-width:520px){.wrap{padding:12px}.panel{padding:15px}.arena{gap:7px}.question{font-size:18px}.stat{flex:1;min-width:75px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>🎯 GAME EDUKASI MATEMATIKA</div>
+  <h1>MISI PELUANG</h1>
+  <div class="sub">Bidik jawaban yang benar untuk menyelesaikan setiap misi!</div>
+</header>
+<main class="panel" id="game">
+  <div class="stats">
+    <div class="stat">MISI<b id="mission">1 / 10</b></div>
+    <div class="stat">SKOR<b id="score">0</b></div>
+    <div class="stat">NYAWA<b id="lives">❤️❤️❤️</b></div>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="question" id="question"></div>
+  <div class="hint">Pilih target bertanda A sampai E yang menurutmu merupakan jawaban benar.</div>
+  <div class="arena" id="arena"></div>
+  <div class="feedback" id="feedback" aria-live="polite">Siap, pemain? Pilih jawabanmu!</div>
+  <div class="controls">
+    <button class="action" id="next" disabled onclick="nextQuestion()">Misi Berikutnya →</button>
+    <button class="action secondary" onclick="restart()">↻ Ulangi Game</button>
+  </div>
+</main>
+<section class="panel result hidden" id="result">
+  <h2>🏆 MISI SELESAI!</h2>
+  <p id="summary"></p>
+  <button class="action" onclick="restart()">Main Lagi</button>
+</section>
+</div>
+<script>
+const questions = [
+ {q:"Sebuah koin dilempar satu kali. Berapa peluang muncul sisi gambar?",a:["1/4","1/2","1/3","2/3","1"],c:1,e:"Koin memiliki 2 sisi yang sama mungkin. Peluang gambar = 1 dari 2 = 1/2."},
+ {q:"Sebuah dadu bersisi enam dilempar. Peluang muncul angka 4 adalah ...",a:["1/2","1/3","1/6","2/6","4/6"],c:2,e:"Hanya ada satu sisi bernomor 4 dari enam kemungkinan, jadi 1/6."},
+ {q:"Dalam kotak ada 3 bola merah dan 2 bola biru. Peluang mengambil bola merah adalah ...",a:["2/5","3/5","1/5","3/2","1/2"],c:1,e:"Jumlah bola 5 dan bola merah 3. Peluangnya 3/5."},
+ {q:"Sebuah dadu dilempar. Peluang mendapatkan bilangan genap adalah ...",a:["1/6","1/3","1/2","2/3","5/6"],c:2,e:"Angka genap adalah 2, 4, dan 6. Jadi 3/6 = 1/2."},
+ {q:"Satu kartu bernomor 1 sampai 10 diambil acak. Peluang mendapat bilangan prima adalah ...",a:["1/5","2/5","1/2","3/5","4/5"],c:1,e:"Bilangan prima: 2, 3, 5, 7. Ada 4 dari 10, yaitu 4/10 = 2/5."},
+ {q:"Peluang suatu kejadian mustahil terjadi adalah ...",a:["0","1/4","1/2","3/4","1"],c:0,e:"Kejadian mustahil memiliki peluang 0."},
+ {q:"Peluang hujan besok 0,3. Peluang tidak hujan adalah ...",a:["0,3","0,5","0,6","0,7","1,3"],c:3,e:"Peluang komplemen = 1 − 0,3 = 0,7."},
+ {q:"Dua koin dilempar bersamaan. Peluang keduanya menunjukkan gambar adalah ...",a:["1/2","1/3","1/4","2/3","3/4"],c:2,e:"Kemungkinan GG, GA, AG, AA. Hanya GG yang sesuai, jadi 1/4."},
+ {q:"Di kelas terdapat 12 siswa laki-laki dan 18 perempuan. Peluang terpilih siswa perempuan adalah ...",a:["2/5","3/5","1/2","3/4","4/5"],c:1,e:"Jumlah siswa 30. Peluang perempuan = 18/30 = 3/5."},
+ {q:"Sebuah dadu dilempar. Peluang muncul angka lebih dari 4 adalah ...",a:["1/6","1/3","1/2","2/3","5/6"],c:1,e:"Angka yang lebih dari 4 adalah 5 dan 6. Peluang = 2/6 = 1/3."}
+];
+let order=[], index=0, score=0, lives=3, locked=false, answered=false;
+const letters=["A","B","C","D","E"];
+function shuffle(arr){return [...arr].sort(()=>Math.random()-.5)}
+function start(){
+ order=shuffle(questions.map((_,i)=>i));index=0;score=0;lives=3;locked=false;answered=false;
+ document.getElementById("game").classList.remove("hidden");
+ document.getElementById("result").classList.add("hidden");
+ render();
+}
+function render(){
+ const q=questions[order[index]];
+ document.getElementById("mission").textContent=(index+1)+" / "+questions.length;
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+ document.getElementById("bar").style.width=(index/questions.length*100)+"%";
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("feedback").textContent="🎯 Bidik salah satu target A–E!";
+ document.getElementById("next").disabled=true;
+ const arena=document.getElementById("arena");arena.innerHTML="";
+ q.a.forEach((ans,i)=>{
+   const b=document.createElement("button");b.className="target";b.textContent=letters[i];
+   b.setAttribute("aria-label","Jawaban "+letters[i]+": "+ans);
+   b.onclick=()=>shoot(i,b);arena.appendChild(b);
+ });
+ locked=false;answered=false;
+}
+function shoot(choice,button){
+ if(locked)return;locked=true;answered=true;
+ const q=questions[order[index]], buttons=[...document.querySelectorAll(".target")];
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add("correct")});
+ if(choice===q.c){score+=10;document.getElementById("feedback").textContent="🎉 Tepat sasaran! "+q.e;}
+ else{lives=Math.max(0,lives-1);button.classList.add("wrong");document.getElementById("feedback").textContent="Belum tepat. Jawaban benar "+letters[q.c]+". "+q.e;}
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+ document.getElementById("next").disabled=false;
+ document.getElementById("next").textContent=index===questions.length-1||lives===0?"Lihat Hasil →":"Misi Berikutnya →";
+}
+function nextQuestion(){
+ if(!answered)return;
+ if(index===questions.length-1||lives===0){finish();return;}
+ index++;render();
+}
+function finish(){
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("summary").textContent="Skor akhir kamu: "+score+" dari 100. "+(score>=80?"Luar biasa! Kamu jago peluang.":score>=50?"Bagus! Terus berlatih agar makin tepat.":"Tetap semangat! Coba pelajari pembahasannya lalu main lagi.");
+}
+function restart(){start()}
+start();
+</script>
+</body>
+</html>
